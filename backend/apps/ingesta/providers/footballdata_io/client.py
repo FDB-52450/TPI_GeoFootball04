@@ -41,7 +41,7 @@ class FootballDataIoApiClient:
         return self._get(f"teams/{team_id}")
 
     def get_today_matches(self):
-        return self._get("fixtures/today", params = {'limit': 100})
+        return self._get("fixtures/live", params = {'limit': 100})
 
     def get_match_detail(self, match_id):
         return self._get(f"matches/{match_id}")

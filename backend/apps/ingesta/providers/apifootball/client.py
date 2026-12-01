@@ -39,8 +39,13 @@ class ApiFootballApiClient:
         return response.json()['response']
 
     
-    def get_team_data(self, team_name, country_name):
-        return self._get("teams", params = {"name": team_name, "country": country_name})
+    def get_team_data(self, team_name, country_name = None):
+        if not country_name:
+            params = {"search": team_name}
+        else:
+            params = {"name": team_name, "country": country_name}
+
+        return self._get("teams", params = params)
 
     def get_venue(self, venue_name):
         return self._get("venues", params = {"name": venue_name})

@@ -1,5 +1,6 @@
 from django.utils import timezone
 from django.conf import settings
+from django.db.models import Q
 from celery import shared_task
 
 from apps.ingesta import sync
@@ -30,15 +31,17 @@ def sincronizar_partidos():
     match_ids = None
     player_ids = None
     semanas = None
+    load_full_team_data = True
 
     if settings.USE_MOCK_DATA:
         comp_ids = ['15']  # Premier League
         season_ids = ['103535']  # Season 2026/2027 (Premier League)
         match_ids = ['']
         player_ids = None
-        semanas = 1
+        semanas = [1]
+        load_full_team_data = False
 
-    sync.sync_matches(comp_ids, season_ids)
+    sync.sync_matches(comp_ids, season_ids, load_full_team_data)
     sync.sync_match_detail(match_ids, comp_ids, season_ids, semanas)
     sync.sync_player_detail(player_ids)
 
@@ -47,43 +50,45 @@ def sincronizar_partidos():
 @shared_task
 def refrescar_partidos_del_dia():
     """Corre una vez al día: trae el calendario de partidos."""
-    sync.refresh_current_matches()
+    return sync.refresh_current_matches()
 
 
 @shared_task
 def sondear_partidos_en_vivo():
-    """Refresh today's fixtures at kickoff and sync details for newly finished matches."""
+    """Refresh when matches are due/live and detail-sync live matches that disappear."""
 
     ahora = timezone.now()
     hoy = timezone.localdate()
 
-    partidos_hoy = list(Partido.objects.filter(fecha__date = hoy).only("api_id", "estado", "fecha"))
-
-    debe_refrescar = any(
-        partido.estado == Partido.Estado.EN_JUEGO
-        or (partido.estado == Partido.Estado.PROGRAMADO and partido.fecha <= ahora)
-
-        for partido in partidos_hoy
+    estados_en_vivo = (
+        Partido.Estado.EN_JUEGO,
+        Partido.Estado.MEDIO_TIEMPO,
+    )
+    partidos_que_requieren_sondeo = list(
+        Partido.objects.filter(fecha__date=hoy)
+        .filter(
+            Q(estado__in=estados_en_vivo)
+            | Q(estado=Partido.Estado.PROGRAMADO, fecha__lte=ahora)
+        )
+        .only("api_id", "estado")
     )
 
-    if not debe_refrescar:
+    if not partidos_que_requieren_sondeo:
         return {"refrescado": False, "detalles_sincronizados": 0}
 
-    ids_no_finalizados = {
-        partido.api_id for partido in partidos_hoy if partido.estado != Partido.Estado.FINALIZADO
+    ids_en_vivo_anteriores = {
+        partido.api_id
+        for partido in partidos_que_requieren_sondeo
+        if partido.estado in estados_en_vivo
     }
 
-    refrescar_partidos_del_dia()
+    ids_en_vivo_actuales = set(refrescar_partidos_del_dia())
+    ids_que_salieron_de_vivo = ids_en_vivo_anteriores - ids_en_vivo_actuales
 
-    partidos_finalizados = list(
-        Partido.objects.filter(api_id__in=ids_no_finalizados, estado=Partido.Estado.FINALIZADO)
-        .values_list("api_id", flat=True)
-    )
-
-    if partidos_finalizados:
-        sync.sync_match_detail(match_ids=partidos_finalizados)
+    if ids_que_salieron_de_vivo:
+        sync.sync_match_detail(match_ids=sorted(ids_que_salieron_de_vivo))
 
     return {
         "refrescado": True,
-        "detalles_sincronizados": len(partidos_finalizados),
+        "detalles_sincronizados": len(ids_que_salieron_de_vivo),
     }

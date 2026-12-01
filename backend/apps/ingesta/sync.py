@@ -1,7 +1,8 @@
+from rapidfuzz import fuzz, process
+import re
+
 from django.conf import settings
 from django.db import transaction
-
-from difflib import SequenceMatcher
 
 from .providers.footballdata_io import (mapper as ioMapper, client as ioClient, mock as ioMock)
 from .providers.apifootball import (mapper as apiMapper, client as apiClient, mock as apiMock)
@@ -34,6 +35,9 @@ DUPLICATE_COUNTRIES = {
     "247": "UAE [247] - Duplicado de United Arab Emirates [250]"
 }
 
+TEAM_ALIAS = {
+    "Wolverhampton Wanderers": "wolves",
+}
 
 def get_provider(type_provider: str):
     source = settings.USE_MOCK_DATA
@@ -220,12 +224,26 @@ def sync_teams(comp_ids: list[str] = None, season_ids: list[str] = None):
                     team.temporadas.add(season)
 
 def sync_team_data_and_venues(team_ids: list[str] = None):
-    # TODO: Determinar la resilencia de este metodo en especifico
     def nombre_simplificado(nombre: str) -> str:
-        generic_words_list = ["AFC", "FC", "DEPORTIVO", "CF", "F.C", "C.F", "CLUB", "CA", "BALOMPIE"]
+        generic_words_list = ["AFC", "FC", "CF", "F.C", "C.F", "CA", "UD", "CLUB", "RCD", "DEPORTIVO"]
         palabras = [p for p in nombre.split() if p.upper() not in generic_words_list]
 
         return " ".join(palabras)
+
+    def is_supported_team(name):
+        unsupported_suffixes = [
+            r"\bW\b",
+            r"\bII\b",
+            r"\bB\b",
+            r"\bU\d+\b",
+            r"\bWomen\b",
+            r"\bReserves\b",
+        ]
+
+        return not any(
+            re.search(pattern, name, re.IGNORECASE)
+            for pattern in unsupported_suffixes
+        )
 
     apiProvider = get_provider('api-football')
     teams = Equipo.objects.select_related('pais').all()
@@ -237,23 +255,36 @@ def sync_team_data_and_venues(team_ids: list[str] = None):
         if team.nivel_datos == Equipo.NivelDatos.COMPLETO:
             continue
 
-        simplified_name = nombre_simplificado(team.nombre.strip())
+        if team.nombre_limpio in TEAM_ALIAS:
+            simplified_name = TEAM_ALIAS[team.nombre_limpio]
+        else:
+            simplified_name = nombre_simplificado(team.nombre_limpio)
+
         data = apiProvider.get_team_data(simplified_name, team.pais.nombre)
 
-        if data == []:
-            more_simplified_name = simplified_name.split(" ")[0].strip()
-            data = apiProvider.get_team_data(more_simplified_name, team.pais.nombre)
+        if not data and not team.es_nacional:
+            data = apiProvider.get_team_data(simplified_name[:3])
 
-            if data == []:
-                continue
+        if not data:
+            continue
 
-        # Esto no es ideal ya que podria guardar datos de otro equipo, pero la probabilidad
-        # de que dos equipos de un mismo pais tengan el mismo nombre y esten registrados en
-        # el sistema (API) es muy, muy baja.
-        first_team_data = data[0]
+        country_teams = [d for d in data if d['team']['country'] == team.pais.nombre and is_supported_team(d['team']['name'])]
+
+        if not country_teams:
+            continue
+
+        first_team_data = process.extractOne(
+            simplified_name, [nombre_simplificado(d['team']['name']) for d in country_teams], scorer=fuzz.ratio
+        )
+
+        if not first_team_data or first_team_data[1] < 60:
+            continue
+
+        _, _, index = first_team_data
+        first_team_data = country_teams[index]
 
         team_data = apiMapper.map_team_data(first_team_data)
-        venue = sync_venue(None, data)
+        venue = sync_venue(None, data) if not team.es_nacional else None
 
         with transaction.atomic():
             Equipo.objects.update_or_create(
@@ -309,7 +340,7 @@ def sync_venue(venue_name: str = None, raw_data: dict = None):
 # endregion
 
 # region Sincronismo de Partidos
-def sync_matches(comp_ids: list[str] = None, season_ids: list[str] = None):
+def sync_matches(comp_ids: list[str] = None, season_ids: list[str] = None, load_full_team_data = True):
     provider = get_provider('footballdataio')
     competitions = Competicion.objects.all()
 
@@ -333,7 +364,7 @@ def sync_matches(comp_ids: list[str] = None, season_ids: list[str] = None):
                 total_pages = meta["pagination"]["total_pages"]
 
                 for match_data in mapped_matches:
-                    _save_match_data(match_data)
+                    _save_match_data(match_data, load_full_team_data)
 
                 page += 1
 
@@ -356,8 +387,10 @@ def refresh_current_matches():
     for season in Temporada.objects.filter(api_id__in=season_ids):
         refresh_season_detail_status(season)
 
+    return [match_data["api_id"] for match_data in mapped_matches]
 
-def _save_match_data(match_data):
+
+def _save_match_data(match_data, load_full_team_and_venue_data = True):
     mapProvider = get_provider('openstreetmap')
 
     season = Temporada.objects.filter(api_id = match_data['temporada_id']).first()
@@ -365,38 +398,42 @@ def _save_match_data(match_data):
     try:
         home_team = Equipo.objects.get(api_id = match_data['equipo_local_id'])
     except Equipo.DoesNotExist:
-        home_team = _save_team_data(match_data['equipo_local_id'], season)
+        home_team = _save_team_data(match_data['equipo_local_id'], season, load_full_team_and_venue_data)
 
     try:
         away_team = Equipo.objects.get(api_id = match_data['equipo_vis_id'])
     except Equipo.DoesNotExist:
-        away_team = _save_team_data(match_data['equipo_vis_id'], season)
+        away_team = _save_team_data(match_data['equipo_vis_id'], season, load_full_team_and_venue_data)
 
     comp_type = season.competicion.tipo
 
-    if comp_type == Competicion.Tipo.LIGA:
+    if comp_type == Competicion.Tipo.LIGA and home_team.estadio:
         venue = home_team.estadio
     else:
         try:
             venue = Estadio.objects.get(nombre = match_data['sede_nombre'])
         except Estadio.DoesNotExist:
-            venue = sync_venue(match_data['sede_nombre'], None)
+            venue = sync_venue(match_data['sede_nombre'], None) if load_full_team_and_venue_data else None
 
             if venue is None:
-                locations = mapProvider.get_venue_location(match_data['sede_nombre'])
+                if load_full_team_and_venue_data:
+                    locations = mapProvider.get_venue_location(match_data['sede_nombre'])
 
-                # TODO: Determinar que hacer en caso de que no haya informacion de la ubicacion de un partido.
+                    # TODO: Determinar que hacer en caso de que no haya informacion de la ubicacion de un partido.
 
-                if len(locations) > 0:
-                    location = locations[0]
+                    if len(locations) > 0:
+                        location = locations[0]
 
-                    match_data['sede_latitud'] = float(location["lat"]) if location is not None else None
-                    match_data['sede_longitud'] = float(location["lon"]) if location is not None else None
+                        match_data['sede_latitud'] = float(location["lat"]) if location is not None else None
+                        match_data['sede_longitud'] = float(location["lon"]) if location is not None else None
+
 
     del match_data['temporada_id']
     del match_data['equipo_local_id']
     del match_data['equipo_vis_id']
-    del match_data['sede_nombre']
+
+    if venue is not None:
+        del match_data['sede_nombre']
 
     defaults = {**_defaults(match_data), 'temporada': season,
                 'equipo_local': home_team, 'equipo_visitante': away_team,
@@ -420,7 +457,7 @@ def _save_match_data(match_data):
         away_team.temporadas.add(season)
 
 
-def _save_team_data(team_api_id, season):
+def _save_team_data(team_api_id, season, load_full_team_and_venue_data = True):
     ioProvider = get_provider('footballdataio')
 
     data, meta = ioProvider.get_team_data(team_api_id)
@@ -441,7 +478,8 @@ def _save_team_data(team_api_id, season):
 
         team.temporadas.add(season)
 
-        sync_team_data_and_venues([team_api_id])
+        if load_full_team_and_venue_data:
+            sync_team_data_and_venues([team_api_id])
 
     return team
 
