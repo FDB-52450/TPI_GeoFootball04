@@ -117,6 +117,7 @@ class Equipo(models.Model):
 
     api_id = models.CharField(max_length=50, unique=True)
     nombre = models.CharField(max_length=120)
+    nombre_limpio = models.CharField(max_length=120)
     siglas = models.CharField(max_length=10, blank=True)
     escudo_url = models.URLField(blank=True)
     es_nacional = models.BooleanField(default=False)

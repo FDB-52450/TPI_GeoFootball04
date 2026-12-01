@@ -73,7 +73,8 @@ def map_teams(data: dict) -> list[dict]:
 def map_team(data: dict) -> dict:
     return {
         "api_id": data['team_id'],
-        "nombre": data['team_name'],
+        "nombre": unescape(data['team_name']).strip(),
+        "nombre_limpio": unescape(data['team_name_clean']).strip(),
         "pais": data['country'],
         "escudo_url": data['team_logo']
     }
