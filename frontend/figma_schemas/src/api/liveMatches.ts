@@ -4,6 +4,7 @@ export type LiveMatch = {
   id: number
   status: string
   minute: number | null
+  minute_tag: string | null
   date: string
   home: { id: number; name: string }
   away: { id: number; name: string }
@@ -53,6 +54,11 @@ function stringField(value: unknown, field: string): string {
     throw new Error(`El campo "${field}" no es válido.`)
   return value
 }
+function nullableStringField(value: unknown, field: string): string | null {
+  if (value !== null && typeof value !== "string")
+    throw new Error(`El campo "${field}" no es válido.`)
+  return value
+}
 async function getJson(url: string): Promise<unknown> {
   const response = await fetch(url)
   if (!response.ok) {
@@ -72,6 +78,7 @@ function mapMatch(value: unknown): LiveMatch {
     id: numberField(match.id, "partido.id"),
     status: stringField(match.estado, "partido.estado"),
     minute: nullableNumberField(match.minuto_actual, "partido.minuto_actual"),
+    minute_tag: nullableStringField(match.minuto_etiqueta, "partido.minuto_etiqueta"),
     date: stringField(match.fecha, "partido.fecha"),
     home: {
       id: numberField(home.id, "partido.equipos.local.id"),

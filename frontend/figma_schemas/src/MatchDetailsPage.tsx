@@ -67,7 +67,7 @@ function formatMatchDate(value: string): string {
 
 function statusLabel(match: MatchDetails): string {
   if (match.status === "EN_JUEGO") {
-    return match.minute === null ? "EN VIVO" : `EN VIVO · ${match.minute}′`
+    return match.minute === null ? "EN VIVO" : `EN VIVO · ${match.minute_tag}`
   }
   return match.status.replace(/_/g, " ")
 }

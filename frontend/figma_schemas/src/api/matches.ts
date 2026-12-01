@@ -7,6 +7,7 @@ export type Match = {
   date: string
   status: string
   minute: number | null
+  minute_tag: string | null
   home: { id: number; name: string; image: string }
   away: { id: number; name: string; image: string }
   competition: {
@@ -67,6 +68,7 @@ export type MatchDetails = {
   date: string
   status: string
   minute: number | null
+  minute_tag: string | null
   week: number | null
   home: Match["home"]
   away: Match["away"]
@@ -237,6 +239,7 @@ function mapMatch(value: unknown): Match {
     date: stringField(match.fecha, "partido.fecha"),
     status: stringField(match.estado, "partido.estado"),
     minute: nullableNumberField(match.minuto_actual, "partido.minuto_actual"),
+    minute_tag: nullableStringField(match.minuto_etiqueta, "partido.minuto_etiqueta"),
     home: mapTeam(home, "partido.equipos.local"),
     away: mapTeam(away, "partido.equipos.visitante"),
     competition: {
@@ -313,6 +316,7 @@ function mapMatchDetails(value: unknown): MatchDetails {
     date: stringField(match.fecha, "partido.fecha"),
     status: stringField(match.estado, "partido.estado"),
     minute: nullableNumberField(match.minuto_actual, "partido.minuto_actual"),
+    minute_tag: nullableStringField(match.minuto_etiqueta, "partido.minuto_etiqueta"),
     week: nullableNumberField(match.semana, "partido.semana"),
     home: mapTeam(home, "partido.equipos.local"),
     away: mapTeam(away, "partido.equipos.visitante"),

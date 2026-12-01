@@ -75,6 +75,7 @@ export type TeamMatch = {
   fecha: string
   estado: string
   minuto_actual: number | null
+  minuto_etiqueta: string | null
   semana: number | null
   goles: { local: number | null; visitante: number | null }
   equipos: {
@@ -178,6 +179,7 @@ function mapMatch(value: unknown): TeamMatch {
     fecha: stringField(match.fecha, "partido.fecha"),
     estado: stringField(match.estado, "partido.estado"),
     minuto_actual: nullableNumberField(match.minuto_actual, "partido.minuto_actual"),
+    minuto_etiqueta: optionalStringField(match.minuto_etiqueta, "partido.minuto_etiqueta"),
     semana: nullableNumberField(match.semana, "partido.semana"),
     goles: {
       local: nullableNumberField(goals.local, "partido.goles.local"),

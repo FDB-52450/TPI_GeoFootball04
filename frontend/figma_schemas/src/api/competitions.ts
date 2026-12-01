@@ -63,6 +63,7 @@ export type SeasonFixture = {
   fecha: string
   estado: string
   minuto_actual: number | null
+  minuto_etiqueta: string | null
   goles: {
     local: number | null
     visitante: number | null
@@ -295,6 +296,7 @@ function mapFixture(value: unknown): SeasonFixture {
     fecha: requireString(value.fecha, "partido.fecha"),
     estado: requireString(value.estado, "partido.estado"),
     minuto_actual: null,
+    minuto_etiqueta: null,
     goles: {
       local: requireNullableNumber(value.goles_local, "goles_local"),
       visitante: requireNullableNumber(

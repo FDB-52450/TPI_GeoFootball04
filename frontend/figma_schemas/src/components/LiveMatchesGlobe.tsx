@@ -339,7 +339,7 @@ export default function LiveMatchesGlobe() {
             <div className="live-match-details-heading">
               <span className="live-match-badge">
                 <span className="live-dot" />
-                {matchMinute(selectedMatch.minute)}
+                {selectedMatch.minute_tag}
               </span>
               <span className="live-match-id">PARTIDO #{selectedMatch.id}</span>
             </div>

@@ -39,7 +39,7 @@ function statusPresentation(match: Match) {
   if (match.status === "EN_JUEGO") {
     return {
       className: "live",
-      label: match.minute === null ? "EN VIVO" : `${formatMatchMinute(match.minute)}'`,
+      label: match.minute === null ? "EN VIVO" : `${match.minute_tag}`,
     }
   }
   if (match.status === "PROGRAMADO") {
