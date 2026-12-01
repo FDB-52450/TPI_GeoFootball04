@@ -392,6 +392,8 @@ export default function CompetitionsPage({ initialId }: { initialId: number | nu
   const selectedSeason = selectedDetails?.temporadas.find(
     ({ id }) => id === seasonId,
   )
+  const standingsUnsupported =
+    selectedDetails?.tipo === "COPA" || selectedDetails?.tipo === "MIXTO"
 
   return (
     <div className="competitions-page">
@@ -612,13 +614,24 @@ export default function CompetitionsPage({ initialId }: { initialId: number | nu
               </p>
             )}
           </div>
-          <div className="competition-standings-panel">
+          <div
+            className={`competition-standings-panel${standingsUnsupported ? " competition-standings-unsupported" : ""}`}
+          >
             <div className="competition-subsection-heading">
               <div>
                 <span className="section-label">CLASIFICACIÓN</span>
                 <h3>Tabla de posiciones</h3>
               </div>
             </div>
+            {standingsUnsupported && (
+              <p
+                className="competition-season-status competition-standings-unsupported-note"
+                role="note"
+              >
+                Las competiciones de tipo {selectedDetails?.tipo} no admiten
+                valores de tabla; no se muestra la tabla de posiciones.
+              </p>
+            )}
             <p className="competition-standings-description">
               La clasificación corresponde únicamente a la temporada
               seleccionada.

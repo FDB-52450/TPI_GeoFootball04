@@ -2795,6 +2795,14 @@ footer {
   margin-top: 17px;
 }
 
+.competition-standings-unsupported > :not(.competition-subsection-heading):not(.competition-standings-unsupported-note) {
+  display: none;
+}
+
+.competition-standings-unsupported-note {
+  margin: 7px 0 0;
+}
+
 .competition-standings-description {
   margin: 7px 0 13px;
   color: #858a88;
