@@ -95,7 +95,10 @@ def map_matches(data: dict) -> list[dict]:
             "equipo_vis_id": match['away_team']['team_id'],
 
             "sede_nombre": match['venue']['stadium_name'],
-            "sede_direccion": match['venue']['stadium_location']
+            "sede_direccion": match['venue']['stadium_location'],
+
+            "minuto_actual": _map_minute(match["minute"]),
+            "minuto_etiqueta": match['minute']
         }
 
         for match in data['matches']
