@@ -14,6 +14,23 @@ import {
 import { EntityLink } from "./EntityNavigation"
 import { ImageWithFallback } from "./utils/ImageWithFallback"
 
+const NO_IMAGE_PLACEHOLDER = "/no-image-placeholder.png"
+const NO_IMAGE_FAILSAFE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23e5e7eb'/%3E%3Cpath d='M10 50 25 32l9 10 8-9 12 17H10Z' fill='%239ca3af'/%3E%3Ccircle cx='45' cy='19' r='6' fill='%239ca3af'/%3E%3C/svg%3E"
+
+function PlaceholderImage() {
+  return (
+    <img
+      alt=""
+      src={NO_IMAGE_PLACEHOLDER}
+      onError={(event) => {
+        event.currentTarget.onerror = null
+        event.currentTarget.src = NO_IMAGE_FAILSAFE
+      }}
+    />
+  )
+}
+
 function DataNotice({
   title,
   children,
@@ -305,11 +322,7 @@ function TeamMatchRow({ match, teamId }: { match: TeamMatch; teamId: number | nu
         <ImageWithFallback
           url={match.equipos.local.imagen}
           alt=""
-          fallback={
-            <span className="team-match-image-fallback">
-              {match.equipos.local.nombre.slice(0, 1)}
-            </span>
-          }
+          fallback={<PlaceholderImage />}
         />
         <strong>{match.equipos.local.nombre}</strong>
       </EntityLink>
@@ -321,11 +334,7 @@ function TeamMatchRow({ match, teamId }: { match: TeamMatch; teamId: number | nu
         <ImageWithFallback
           url={match.equipos.visitante.imagen}
           alt=""
-          fallback={
-            <span className="team-match-image-fallback">
-              {match.equipos.visitante.nombre.slice(0, 1)}
-            </span>
-          }
+          fallback={<PlaceholderImage />}
         />
       </EntityLink>
       <EntityLink kind="competicion" id={match.competicion.id} className="team-match-competition">
@@ -597,7 +606,7 @@ export default function TeamsPage({ teamId }: { teamId: number | null }) {
               <ImageWithFallback
                 url={selectedTeam?.escudo_url ?? ""}
                 alt={selectedTeam ? `Escudo de ${selectedTeam.nombre}` : ""}
-                fallback={selectedTeam?.siglas || "EQ"}
+                fallback={<PlaceholderImage />}
               />
             </div>
             <div>
@@ -607,7 +616,7 @@ export default function TeamsPage({ teamId }: { teamId: number | null }) {
                   <EntityLink kind="equipo" id={selectedTeam.id}>{selectedTeam.nombre}</EntityLink>
                 ) : detailsLoading ? "Cargando equipo…" : "Selecciona un equipo"}
               </h2>
-              <p>{selectedTeam?.siglas || "Nombre, siglas y escudo"}</p>
+              <p>{selectedTeam?.siglas || "[SIGLAS NO DISPONIBLES]"}</p>
             </div>
           </div>
           <div className="team-profile-stat">
@@ -696,9 +705,60 @@ export default function TeamsPage({ teamId }: { teamId: number | null }) {
             <header className="team-panel-heading">
               <div><span className="section-label">AFILIACIÓN</span><h3>País y confederación</h3></div>
             </header>
-            <DataNotice title="No se exponen en el detalle del equipo" status="No expuesto por la API">
-              La respuesta de equipos no incluye país ni confederación; esos vínculos no se pueden resolver desde los endpoints actuales.
-            </DataNotice>
+            {details ? (
+              <div className="team-affiliation-list">
+                {details.pais ? (
+                  <EntityLink
+                    className="team-affiliation-link"
+                    kind="pais"
+                    id={details.pais.id}
+                  >
+                    <ImageWithFallback
+                      url={details.pais.imagen_url}
+                      alt=""
+                      fallback={<PlaceholderImage />}
+                    />
+                    <span>
+                      <small>PAÍS</small>
+                      <strong>{details.pais.nombre}</strong>
+                    </span>
+                  </EntityLink>
+                ) : (
+                  <div className="team-affiliation-link team-affiliation-missing">
+                    <span className="team-affiliation-fallback">—</span>
+                    <span><small>PAÍS</small><strong>No informado</strong></span>
+                  </div>
+                )}
+                {details.confederacion ? (
+                  <EntityLink
+                    className="team-affiliation-link"
+                    kind="confederacion"
+                    id={details.confederacion.id}
+                  >
+                    <ImageWithFallback
+                      url={details.confederacion.imagen_url}
+                      alt=""
+                      fallback={<PlaceholderImage />}
+                    />
+                    <span>
+                      <small>CONFEDERACIÓN</small>
+                      <strong>{details.confederacion.nombre}</strong>
+                    </span>
+                  </EntityLink>
+                ) : (
+                  <div className="team-affiliation-link team-affiliation-missing">
+                    <span className="team-affiliation-fallback">—</span>
+                    <span><small>CONFEDERACIÓN</small><strong>No informado</strong></span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="team-empty-state">
+                {detailsLoading
+                  ? "Cargando país y confederación…"
+                  : "No hay país ni confederación asociados a este equipo."}
+              </p>
+            )}
           </section>
 
           <section className="team-info-panel">
@@ -710,11 +770,7 @@ export default function TeamsPage({ teamId }: { teamId: number | null }) {
                 <ImageWithFallback
                   url={details.estadio.foto_url}
                   alt={`Foto de ${details.estadio.nombre}`}
-                  fallback={
-                    <span className="team-stadium-image-fallback">
-                      {details.estadio.nombre.slice(0, 1)}
-                    </span>
-                  }
+                  fallback={<PlaceholderImage />}
                 />
                 <div>
                   <strong>{details.estadio.nombre}</strong>
@@ -740,11 +796,7 @@ export default function TeamsPage({ teamId }: { teamId: number | null }) {
                   <ImageWithFallback
                     url={competition.logo_url}
                     alt=""
-                    fallback={
-                      <span className="team-competition-image-fallback">
-                        {competition.nombre.slice(0, 1)}
-                      </span>
-                    }
+                    fallback={<PlaceholderImage />}
                   />
                   <div>
                     <EntityLink kind="competicion" id={competition.id}>{competition.nombre}</EntityLink>
@@ -793,11 +845,7 @@ export default function TeamsPage({ teamId }: { teamId: number | null }) {
                       <ImageWithFallback
                         url={player.foto_url}
                         alt=""
-                        fallback={
-                          <span className="team-player-initial">
-                            {player.nombre.slice(0, 1).toLocaleUpperCase()}
-                          </span>
-                        }
+                        fallback={<PlaceholderImage />}
                       />
                       <strong>{player.nombre}</strong>
                     </EntityLink>

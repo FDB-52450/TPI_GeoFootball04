@@ -463,6 +463,11 @@ function StatisticsComparison({ match, endpoint }: {
           )
         })}
       </div>
+      <p className="match-detail-data-note">
+        Las estadisticas de rendimiento son calculadas a base de porcentiles de
+        la temporada, por lo que es posible que los valores no sean precisos
+        si se aun jugado pocos partidos.
+      </p>
     </section>
   )
 }

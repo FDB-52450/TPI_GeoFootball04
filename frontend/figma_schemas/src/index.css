@@ -3808,6 +3808,60 @@ footer {
   text-align: right;
 }
 
+.team-affiliation-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.team-affiliation-link {
+  display: flex;
+  min-width: 0;
+  min-height: 66px;
+  padding: 10px;
+  align-items: center;
+  border: 1px solid #e3e1dc;
+  color: #26363d;
+  gap: 11px;
+}
+
+.team-affiliation-missing {
+  color: #78837f;
+}
+
+.team-affiliation-link > img,
+.team-affiliation-fallback {
+  display: grid;
+  width: 38px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #e3e1dc;
+  background: #f5f4f0;
+  color: #69777d;
+  font-size: 9px;
+  font-weight: 800;
+  object-fit: contain;
+}
+
+.team-affiliation-link > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.team-affiliation-link small {
+  color: #87918d;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+.team-affiliation-link strong {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
 .team-data-notice {
   display: flex;
   min-width: 0;
@@ -4227,6 +4281,10 @@ footer {
 }
 
 @media (max-width: 620px) {
+  .team-affiliation-list {
+    grid-template-columns: 1fr;
+  }
+
   .team-page-title-row {
     align-items: flex-start;
     flex-direction: column;

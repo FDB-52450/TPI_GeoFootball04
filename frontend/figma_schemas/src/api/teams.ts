@@ -39,6 +39,12 @@ export type TeamPlayer = {
   foto_url: string | null
 }
 
+export type TeamAffiliation = {
+  id: number
+  nombre: string
+  imagen_url: string
+}
+
 export type TeamSeasonTableRow = {
   equipo: { id: number; nombre: string; imagen: string }
   partidos_jugados: number
@@ -65,6 +71,8 @@ export type TeamSeasonTableRow = {
 }
 
 export type TeamDetails = TeamCatalogItem & {
+  pais: TeamAffiliation | null
+  confederacion: TeamAffiliation | null
   estadio: TeamStadium | null
   temporadas: TeamSeason[]
   competiciones: TeamCompetition[]
@@ -243,8 +251,28 @@ export async function fetchTeamDetails(teamId: number): Promise<TeamDetails> {
     }
   })
 
+  function mapAffiliation(
+    value: unknown,
+    name: string,
+    imageField: string,
+  ): TeamAffiliation | null {
+    if (value === null || value === undefined) return null
+    const affiliation = recordField(value, name)
+    return {
+      id: numberField(affiliation.id, `${name}.id`),
+      nombre: stringField(affiliation.nombre, `${name}.nombre`),
+      imagen_url: stringField(affiliation[imageField], `${name}.${imageField}`),
+    }
+  }
+
   return {
     ...mapTeam(team),
+    pais: mapAffiliation(team.pais, "equipo.pais", "bandera_url"),
+    confederacion: mapAffiliation(
+      team.confederacion,
+      "equipo.confederacion",
+      "logo_url",
+    ),
     estadio: stadium,
     temporadas: team.temporadas.map(mapSeason),
     competiciones: competitions,

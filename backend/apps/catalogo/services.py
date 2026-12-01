@@ -886,7 +886,7 @@ def get_equipos(
 
 
 def get_equipo(equipo_id: int) -> dict | None:
-    instance = Equipo.objects.filter(pk=equipo_id).first()
+    instance = Equipo.objects.select_related("pais__confederacion").filter(pk=equipo_id).first()
 
     if instance is None:
         raise ResourceNotFound("equipo", equipo_id)
@@ -895,6 +895,21 @@ def get_equipo(equipo_id: int) -> dict | None:
         "id": instance.id, "nombre": instance.nombre,
         "siglas": instance.siglas, "escudo_url": instance.escudo_url,
     }
+
+    if instance.pais is not None:
+        equipo["pais"] = {
+            "id": instance.pais.id,
+            "nombre": instance.pais.nombre,
+            "bandera_url": instance.pais.bandera_url,
+        }
+        equipo["confederacion"] = {
+            "id": instance.pais.confederacion.id,
+            "nombre": instance.pais.confederacion.nombre,
+            "logo_url": instance.pais.confederacion.logo_url,
+        }
+    else:
+        equipo["pais"] = None
+        equipo["confederacion"] = None
 
     if instance.estadio is not None:
         equipo["estadio"] = {
