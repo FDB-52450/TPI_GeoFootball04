@@ -9,7 +9,7 @@ class ApiError(Exception):
 class OpenStreetMapApiClient:
     _rate_limit_lock = threading.Lock()
     _last_request_at = 0.0
-    _min_request_interval = 1.0
+    _min_request_interval = 1.1
 
     def __init__(self, session=None, timeout=10):
         self.base_url = settings.OPENSTREETMAP_API_BASE_URL.rstrip("/")
