@@ -60,7 +60,8 @@ def get_partidos(
         for idx, partido in enumerate(partidos):
             if idx >= start and idx <= end:
                 partido.estado = Partido.Estado.EN_JUEGO
-                partido.minuto_actual = random.randint(1, 100)
+                partido.minuto_actual = random.randint(1, 90)
+                partido.minuto_etiqueta = random.choices([str(partido.minuto_actual), random.choice(["45+", "90+"]), "HT"], weights=[75, 15, 10], k=1)[0]
                 partido.goles_local = random.randint(0, 5)
                 partido.goles_vis = random.randint(0, 5)
             elif idx > end:
@@ -98,6 +99,7 @@ def get_partidos(
             "fecha": partido.fecha,
             "estado": partido.estado,
             "minuto_actual": partido.minuto_actual,
+            "minuto_etiqueta": partido.minuto_etiqueta,
             "semana": partido.semana,
             "goles": {
                 "local": partido.goles_local,
@@ -503,6 +505,7 @@ def get_partido(partido_id: int) -> dict | None:
         "fecha": partido.fecha,
         "estado": partido.estado,
         "minuto_actual": partido.minuto_actual,
+        "minuto_etiqueta": partido.minuto_etiqueta,
         "semana": partido.semana,
         "goles": {
             "local": partido.goles_local,

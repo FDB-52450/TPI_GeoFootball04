@@ -59,6 +59,7 @@ class Partido(models.Model):
         EN_JUEGO = "EN_JUEGO", "En juego"
         FINALIZADO = "FINALIZADO", "Finalizado"
         APLAZADO = "APLAZADO", "Aplazado"
+        MEDIO_TIEMPO = "MEDIO TIEMPO", "Medio tiempo"
         # Ajustar a los valores reales que devuelve la API
 
     api_id = models.CharField(max_length=50, unique=True)
@@ -91,6 +92,7 @@ class Partido(models.Model):
     fecha = models.DateTimeField()
     estado = models.CharField(max_length=20, choices=Estado.choices)
     minuto_actual = models.PositiveSmallIntegerField(null=True, blank=True)
+    minuto_etiqueta = models.CharField(max_length=5, null=True, blank=True)
     semana = models.PositiveSmallIntegerField(null=True, blank=True)
 
     goles_local = models.PositiveSmallIntegerField(null=True, blank=True)

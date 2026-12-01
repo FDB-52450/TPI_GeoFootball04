@@ -105,7 +105,8 @@ def map_match_detail(data: dict) -> list[dict]:
         "estado": _map_match_status(data["status"]),
         "goles_vis": data['score']['away'],
         "goles_local": data['score']['home'],
-        "minuto": _map_minute(data["minute"]),
+        "minuto_actual": _map_minute(data["minute"]) if data['minute'] else None,
+        "minuto_etiqueta": data['minute'] if data['minute'] else None
     }
 
 
@@ -327,6 +328,7 @@ def _map_match_status(api_status: str) -> str:
         "scheduled": Partido.Estado.PROGRAMADO,
         "not started": Partido.Estado.PROGRAMADO,
         "pending": Partido.Estado.PROGRAMADO,
+        "halftime": Partido.Estado.MEDIO_TIEMPO
     }
 
     try:
@@ -336,13 +338,13 @@ def _map_match_status(api_status: str) -> str:
 
 
 def _map_minute(value):
-    if value is None:
+    if value is None or value == 'HT':
         return None
 
     parts = str(value).strip().rstrip("'").split("+")
 
     try:
-        return sum(int(part.strip()) for part in parts)
+        return int(parts[0]) #sum(int(part.strip()) for part in parts)
     except ValueError as exc:
         raise ValueError(f"Invalid substitution minute: {value!r}") from exc
 
