@@ -14,7 +14,8 @@ export type Match = {
     id: number
     name: string
     image: string
-    country: { id: number; name: string }
+    country: { id: number | null; name: string | null }
+    confederation: { id: number | null; name: string | null }
   }
   score: { home: number | null; away: number | null }
 }
@@ -72,7 +73,7 @@ export type MatchDetails = {
   week: number | null
   home: Match["home"]
   away: Match["away"]
-  competition: Omit<Match["competition"], "country">
+  competition: Omit<Match["competition"], "country" | "confederation">
   season: {
     id: number
     periodo: string
@@ -232,6 +233,7 @@ function mapMatch(value: unknown): Match {
   const away = recordField(teams.visitante, "partido.equipos.visitante")
   const competition = recordField(match.competicion, "partido.competicion")
   const country = recordField(competition.pais, "partido.competicion.pais")
+  const confederation = recordField(competition.confederacion, "partido.competicion.confederacion")
   const score = recordField(match.goles, "partido.goles")
 
   return {
@@ -247,9 +249,13 @@ function mapMatch(value: unknown): Match {
       name: stringField(competition.nombre, "partido.competicion.nombre"),
       image: stringField(competition.imagen, "partido.competicion.imagen"),
       country: {
-        id: numberField(country.id, "partido.competicion.pais.id"),
-        name: stringField(country.nombre, "partido.competicion.pais.nombre"),
+        id: nullableNumberField(country.id, "partido.competicion.pais.id"),
+        name: nullableStringField(country.nombre, "partido.competicion.pais.nombre"),
       },
+      confederation: {
+        id: nullableNumberField(confederation.id, "partido.competicion.confederacion.id"),
+        name: nullableStringField(confederation.nombre, "partido.competicion.confederacion.nombre"),
+      }
     },
     score: {
       home: nullableNumberField(score.local, "partido.goles.local"),

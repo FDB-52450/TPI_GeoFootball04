@@ -342,8 +342,11 @@ def _map_match_status(api_status: str) -> str:
 
 
 def _map_minute(value):
-    if value is None or value == 'HT':
+    if value is None:
         return None
+
+    if value == 'HT':
+        return 45
 
     parts = str(value).strip().rstrip("'").split("+")
 

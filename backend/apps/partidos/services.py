@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch, Q, Case, When, Value, IntegerField
 from django.utils import timezone
 from django.conf import settings
 
@@ -46,9 +46,17 @@ def get_partidos(
     if fecha_hasta:
         partidos = partidos.filter(fecha__date__lte=fecha_hasta)
 
-    partidos = partidos.select_related(
-        "equipo_local", "equipo_visitante", "temporada__competicion", "estadio",
-    ).order_by("fecha", "id")[:count]
+    partidos = partidos.annotate(
+        grupo=Case(
+            When(estado=Partido.Estado.PROGRAMADO, then=Value(0)),
+            When(Q(estado=Partido.Estado.EN_JUEGO, minuto_actual__lte=45), then=Value(1)),
+            When(estado=Partido.Estado.MEDIO_TIEMPO, then=Value(2)),
+            When(Q(estado=Partido.Estado.EN_JUEGO, minuto_actual__gt=45), then=Value(3)),
+            When(estado=Partido.Estado.FINALIZADO, then=Value(3)),
+            default=Value(4),
+            output_field=IntegerField(),
+        )
+    ).order_by("grupo", "minuto_actual", "minuto_etiqueta", "fecha", "id")[:count]
 
     if settings.USE_LIVE_MOCK_DATA and today:
         import random
@@ -91,6 +99,10 @@ def get_partidos(
                 "pais": {
                     "id": partido.temporada.competicion.pais_id if partido.temporada.competicion.pais else None,
                     "nombre": partido.temporada.competicion.pais.nombre if partido.temporada.competicion.pais else None
+                },
+                "confederacion": {
+                    "id": partido.temporada.competicion.confederacion_id if partido.temporada.competicion.confederacion else None,
+                    "nombre": partido.temporada.competicion.confederacion.nombre if partido.temporada.competicion.confederacion else None
                 }
             },
             "temporada": {
