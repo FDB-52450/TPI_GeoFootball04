@@ -97,9 +97,9 @@ function MatchCard({ match }: { match: Match }) {
           <TeamBadge name={match.home.name} image={match.home.image} />
           <EntityLink kind="equipo" id={match.home.id}>{match.home.name}</EntityLink>
         </div>
-        <span className={match.status == 'EN_JUEGO' ? 'team-score' : 'gray-team-score'}>{scoreAvailable ? match.score.home : "—"}</span>
+        <span className={match.status == 'EN_JUEGO' || match.status == "MEDIO TIEMPO" ? 'team-score' : 'gray-team-score'}>{scoreAvailable ? match.score.home : "—"}</span>
         <span className="score-divider">{status.className === "upcoming" ? "VS" : "—"}</span>
-        <span className={match.status == 'EN_JUEGO' ? 'team-score' : 'gray-team-score'}>{scoreAvailable ? match.score.away : "—"}</span>
+        <span className={match.status == 'EN_JUEGO' || match.status == "MEDIO TIEMPO" ? 'team-score' : 'gray-team-score'}>{scoreAvailable ? match.score.away : "—"}</span>
         <div className="team team-away">
           <EntityLink kind="equipo" id={match.away.id}>{match.away.name}</EntityLink>
           <TeamBadge name={match.away.name} image={match.away.image} />
@@ -108,9 +108,15 @@ function MatchCard({ match }: { match: Match }) {
 
       <div className="match-footer">
         <div className="match-footer-info">
-          <EntityLink kind="pais" id={match.competition.country.id}>
-            {match.competition.country.name}
-          </EntityLink>
+          {match.competition.country ?
+            <EntityLink kind="pais" id={match.competition.country.id}>
+              {match.competition.country.name}
+            </EntityLink>
+          : 
+            <EntityLink kind="confederacion" id={match.competition.confederation.id}>
+              {match.competition.confederation.name}
+            </EntityLink>
+          }
           <time dateTime={match.date}>{formatMatchDate(match.date)}</time>
         </div>
         <EntityLink
