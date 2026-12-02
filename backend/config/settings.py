@@ -166,9 +166,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Allowed origins
 
-CORS_ALLOWED_ORIGINS = [
-    FRONTEND_URL
-]
+CORS_ALLOWED_ORIGINS = [FRONTEND_URL]
+CORS_ALLOW_CREDENTIALS = True
+
+CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
 
 # Celery
 CELERY_TIMEZONE = "America/Argentina/Buenos_Aires"  # ajusta a tu zona horaria

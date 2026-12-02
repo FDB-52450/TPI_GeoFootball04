@@ -1,13 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react"
+
 import ConfederationsPage from "./ConfederationsPage"
 import CompetitionsPage from "./CompetitionsPage"
 import CountriesPage from "./CountriesPage"
 import TeamsPage from "./TeamsPage"
 import PlayersPage from "./PlayersPage"
 import MatchesPage from "./MatchesPage"
-import { EntityLink, parseEntityRoute } from "./EntityNavigation"
-import LiveMatchesGlobe from "./components/LiveMatchesGlobe"
 import MatchDetailsPage from "./MatchDetailsPage"
+import AuthPage from "./AuthPage"
+
+import LiveMatchesGlobe from "./components/LiveMatchesGlobe"
+
+import { EntityLink, parseEntityRoute } from "./EntityNavigation"
+import { fetchCurrentUser, logoutUser, type AuthUser } from "./api/auth"
 
 type Match = {
   competition: string
@@ -253,6 +258,9 @@ export default function App() {
   const [activeNav, setActiveNav] = useState(() => route?.page ?? "Home")
   const [selectedDate, setSelectedDate] = useState(() => dateWithOffset(0))
   const [competitionFilter, setCompetitionFilter] = useState("Todas")
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState<string | null>(null)
 
   const selectedOffset = [-1, 0, 1].find(
     (offset) => dateWithOffset(offset) === selectedDate,
@@ -280,6 +288,30 @@ export default function App() {
     return () => window.removeEventListener("hashchange", handleHashChange)
   }, [])
 
+  useEffect(() => {
+    let active = true
+    fetchCurrentUser()
+      .then((user) => {
+        if (active) setAuthUser(user)
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAuthError(
+            error instanceof Error
+              ? `No se pudo comprobar la sesión: ${error.message}`
+              : "No se pudo comprobar la sesión.",
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   function navigateToSection(section: string) {
     setActiveNav(section)
     setRoute(null)
@@ -288,6 +320,27 @@ export default function App() {
       "",
       `${window.location.pathname}${window.location.search}`,
     )
+  }
+
+  function handleAuthenticated(user: AuthUser) {
+    setAuthUser(user)
+    setAuthError(null)
+    navigateToSection("Home")
+  }
+
+  async function handleLogout() {
+    try {
+      await logoutUser()
+      setAuthUser(null)
+      setAuthError(null)
+      navigateToSection("Home")
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? `No se pudo cerrar sesión: ${error.message}`
+          : "No se pudo cerrar sesión.",
+      )
+    }
   }
 
   return (
@@ -325,11 +378,55 @@ export default function App() {
               </button>
             ))}
           </nav>
+          <div className="nav-actions">
+            {authUser ? (
+              <details className="account-menu">
+                <summary
+                  aria-label={`Cuenta de ${authUser.username}, ${authUser.email || "sin correo"}`}
+                  title={authUser.username}
+                >
+                  <span className="account-identity">
+                    <strong>{authUser.username}</strong>
+                    <small>{authUser.email || "Sin correo"}</small>
+                  </span>
+                  <img
+                    className="account-avatar"
+                    src={`${import.meta.env.BASE_URL}user-profile-picture.png`}
+                    alt=""
+                  />
+                </summary>
+                <div className="account-menu-panel">
+                  <button type="button" onClick={() => void handleLogout()}>
+                    Cerrar sesión
+                  </button>
+                </div>
+              </details>
+            ) : (
+              <button
+                className="login-nav-button"
+                disabled={authLoading}
+                onClick={() => {
+                  setAuthError(null)
+                  navigateToSection("Login")
+                }}
+                type="button"
+              >
+                {authLoading ? "Verificando..." : "Iniciar sesión"}
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
       <main>
-        {activeNav === "Confederaciones" ? (
+        {authError && (
+          <p className="auth-global-error" role="alert">
+            {authError}
+          </p>
+        )}
+        {activeNav === "Login" ? (
+          <AuthPage onAuthenticated={handleAuthenticated} />
+        ) : activeNav === "Confederaciones" ? (
           <ConfederationsPage initialId={route?.page === "Confederaciones" ? route.id : null} />
         ) : activeNav === "Países" ? (
           <CountriesPage initialId={route?.page === "Países" ? route.id : null} />
