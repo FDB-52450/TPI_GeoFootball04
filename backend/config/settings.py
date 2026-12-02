@@ -77,7 +77,8 @@ INSTALLED_APPS = [
 
     'apps.catalogo.apps.CatalogoConfig',
     'apps.ingesta.apps.IngestaConfig',
-    'apps.partidos.apps.PartidosConfig'
+    'apps.partidos.apps.PartidosConfig',
+    'apps.usuarios.apps.UsuariosConfig'
 ]
 
 MIDDLEWARE = [
