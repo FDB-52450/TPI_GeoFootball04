@@ -76,9 +76,9 @@ class PartidoPrediccion(models.Model):
     partido = models.ForeignKey(Partido, on_delete=models.CASCADE, related_name="predicciones")
     resultado = models.CharField(max_length=1, choices=Resultado.choices)
     goles_local = models.PositiveSmallIntegerField(null=True, blank=True)
-    puntos = models.PositiveSmallIntegerField(null=True, blank=True)
     goles_vis = models.PositiveSmallIntegerField(null=True, blank=True)
 
+    puntos = models.PositiveSmallIntegerField(null=True, blank=True)
     creada_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -98,7 +98,9 @@ class PartidoPrediccion(models.Model):
             return None
 
         if self.resultado == self.partido.resultado:
-            self.puntos = 1
-
-        if self.partido.goles_local == self.goles_local and self.partido.goles_vis == self.goles_vis:
-            self.puntos = 3
+            if self.partido.goles_local == self.goles_local and self.partido.goles_vis == self.goles_vis:
+                self.puntos = 3
+            else:
+                self.puntos = 1
+        else:
+            self.puntos = 0
