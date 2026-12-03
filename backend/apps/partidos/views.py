@@ -67,7 +67,7 @@ def partidos_list(request):
 @require_GET
 def partido_detail(request, partido_id: int):
     try:
-        partido = services.get_partido(partido_id)
+        partido = services.get_partido(partido_id, request.user)
     except services.ResourceNotFound as error:
         return _resource_not_found(error)
 

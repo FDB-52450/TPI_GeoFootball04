@@ -3,9 +3,11 @@ from decimal import Decimal
 from django.db.models import Prefetch, Q, Case, When, Value, IntegerField
 from django.utils import timezone
 from django.conf import settings
+from django.contrib.auth.models import User
 
 from .models import Convocatoria, Evento, Partido, Jugador, Plantilla, EstadisticaPartido
 from ..catalogo.models import Temporada
+from ..usuarios.models import PartidoPrediccion
 from ..ingesta import sync
 
 class ResourceNotFound(Exception):
@@ -374,7 +376,7 @@ def _get_season_team_performance(temporada_id: int, extra_team_ids: tuple[int, .
     return offensive_performance, defensive_performance
 
 
-def get_partido(partido_id: int) -> dict | None:
+def get_partido(partido_id: int, usuario: User | None) -> dict | None:
     instance = Partido.objects.filter(pk=partido_id).first()
 
     if instance is None:
@@ -491,6 +493,23 @@ def get_partido(partido_id: int) -> dict | None:
             "rendimiento_general": (offensive_performance[equipo_id] * 0.55 + defensive_performance[equipo_id] * 0.45) if estadisticas.xg else None
         }
 
+    predicciones = PartidoPrediccion.objects.filter(partido__id = partido.id)
+    prediccion_usu = predicciones.filter(usuario__id = usuario.id).first() if usuario.is_authenticated else None
+
+    distribucion_pred = {"V": 0, "E": 0, "L": 0}  # L = Local, V = Visitante
+    cantidad_acierto_resultado = 0
+    cantidad_acierto_marcador = 0
+
+    for pred in predicciones:
+        distribucion_pred[pred.resultado] += 1
+
+        if pred.puntos == 1: 
+            cantidad_acierto_resultado += 1
+
+        if pred.puntos == 3:
+            cantidad_acierto_resultado += 1
+            cantidad_acierto_marcador += 1
+
     partido_data = {
         "id": partido.id,
         "equipos": {
@@ -556,6 +575,20 @@ def get_partido(partido_id: int) -> dict | None:
             for evento in partido.eventos.all()
         ],
         "convocatorias": convocatorias,
+        "predicciones": {
+            "usuario": {
+                "goles_local": prediccion_usu.goles_local if prediccion_usu else None,
+                "goles_vis": prediccion_usu.goles_vis if prediccion_usu else None,
+                "resultado": prediccion_usu.resultado if prediccion_usu else None,
+                "puntos": prediccion_usu.puntos if prediccion_usu else None
+            },
+            "global": {
+                "total": len(predicciones),
+                "distribucion": distribucion_pred,
+                "cantidad_acierto_resultado": cantidad_acierto_resultado,
+                "cantidad_acierto_marcador": cantidad_acierto_marcador
+            }
+        }
     }
 
     return partido_data
