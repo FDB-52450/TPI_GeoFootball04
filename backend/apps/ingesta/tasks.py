@@ -4,6 +4,7 @@ from django.db.models import Q
 from celery import shared_task
 
 from apps.ingesta import sync
+from apps.ingesta import sync_mock
 from ..partidos.models import Partido
 
 def sincronizar_catalogo():
@@ -44,6 +45,17 @@ def sincronizar_partidos():
     sync.sync_matches(comp_ids, season_ids, load_full_team_data)
     sync.sync_match_detail(match_ids, comp_ids, season_ids, semanas)
     sync.sync_player_detail(player_ids)
+
+def sincronizar_usuarios_mock():
+    match_id = 121
+    excluded_user_id = None
+
+    if settings.USE_MOCK_DATA:
+        match_id = None
+        excluded_user_id = None
+
+    sync_mock.sync_mock_users()
+    sync_mock.sync_mock_predictions(match_id, excluded_user_id)
 
 
 # Tasks utilizadas para sincronizar datos automaticamente (Celery)
