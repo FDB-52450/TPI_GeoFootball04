@@ -74,7 +74,6 @@ class PartidoPrediccion(models.Model):
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="predicciones")
     partido = models.ForeignKey(Partido, on_delete=models.CASCADE, related_name="predicciones")
-    resultado = models.CharField(max_length=1, choices=Resultado.choices)
     goles_local = models.PositiveSmallIntegerField(null=True, blank=True)
     goles_vis = models.PositiveSmallIntegerField(null=True, blank=True)
 
@@ -104,3 +103,7 @@ class PartidoPrediccion(models.Model):
                 self.puntos = 1
         else:
             self.puntos = 0
+
+    @property
+    def resultado(self):
+        return self.partido.resultado
