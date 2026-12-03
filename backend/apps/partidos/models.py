@@ -60,7 +60,11 @@ class Partido(models.Model):
         FINALIZADO = "FINALIZADO", "Finalizado"
         APLAZADO = "APLAZADO", "Aplazado"
         MEDIO_TIEMPO = "MEDIO TIEMPO", "Medio tiempo"
-        # Ajustar a los valores reales que devuelve la API
+
+    class Resultado(models.TextChoices):
+        LOCAL = "L", "Gana local"
+        EMPATE = "E", "Empate"
+        VISITANTE = "V", "Gana visitante"
 
     api_id = models.CharField(max_length=50, unique=True)
     temporada = models.ForeignKey(
@@ -120,6 +124,19 @@ class Partido(models.Model):
                 name="unico_partido_por_temporada",
             )
         ]
+
+    @property
+    def resultado(self):
+        if self.estado != self.Estado.FINALIZADO:
+            return None
+        
+        if self.goles_vis == self.goles_local:
+            return self.Resultado.EMPATE
+        elif self.goles_local > self.goles_vis:
+            return self.Resultado.LOCAL
+        elif self.goles_vis > self.goles_local:
+            return self.Resultado.VISITANTE
+
 
     def __str__(self):
         return f"{self.equipo_local} vs {self.equipo_visitante} ({self.fecha:%Y-%m-%d})"
