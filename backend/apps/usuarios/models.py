@@ -105,5 +105,10 @@ class PartidoPrediccion(models.Model):
             self.puntos = 0
 
     @property
-    def resultado(self):
-        return self.partido.resultado
+    def resultado(self):        
+        if self.goles_vis == self.goles_local:
+            return self.Resultado.EMPATE
+        elif self.goles_local > self.goles_vis:
+            return self.Resultado.LOCAL
+        elif self.goles_vis > self.goles_local:
+            return self.Resultado.VISITANTE
