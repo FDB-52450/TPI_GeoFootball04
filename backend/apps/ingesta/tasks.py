@@ -87,6 +87,7 @@ def sondear_partidos_en_vivo():
 
     if ids_que_salieron_de_vivo:
         sync.sync_match_detail(match_ids=sorted(ids_que_salieron_de_vivo))
+        sync.update_prediction_scores(ids_que_salieron_de_vivo)
 
     return {
         "refrescado": True,

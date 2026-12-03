@@ -12,6 +12,7 @@ from .providers.local import get_confederations, map_confederations, get_league_
 
 from ..catalogo.models import Confederacion, Pais, Competicion, Temporada, Equipo, Estadio, EquipoTemporada
 from ..partidos.models import Partido, Evento, Convocatoria, Jugador, Plantilla, EstadisticaPartido
+from ..usuarios.models import PartidoPrediccion
 
 # TODO: Reemplazar esto por un metodo mas robusto
 
@@ -688,6 +689,16 @@ def sync_player_detail(player_ids: list[str] = None):
                         jugador = jugador
                     )
 #endregion
+
+def update_prediction_scores(partidos_api_ids):
+    predicciones = list(PartidoPrediccion.objects.filter(partido__api_id__in=partidos_api_ids).select_related("partido"))
+
+    for pred in predicciones:
+        pred._asignar_puntos()
+
+    with transaction.atomic():
+        PartidoPrediccion.objects.bulk_update(predicciones, ["puntos"])
+
 
 def refresh_season_detail_status(temporada):
     eligible = temporada.partidos.filter(
