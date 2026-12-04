@@ -57,6 +57,8 @@ INTERVALO_SYNC_MINUTOS = int(get_env_variable("INTERVALO_SYNC_MINUTOS"))
 USE_MOCK_DATA = get_env_variable('USE_MOCK_DATA').lower() == 'true'
 USE_LIVE_MOCK_DATA = get_env_variable('USE_LIVE_MOCK_DATA').lower() == 'true'
 
+LIVE_MOCK_DATA_MATCH_COUNT = int(get_env_variable("LIVE_MOCK_DATA_MATCH_COUNT"))
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 

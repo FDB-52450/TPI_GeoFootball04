@@ -1,3 +1,7 @@
+import json
+import mmap
+import random
+
 from datetime import date, timedelta
 from decimal import Decimal
 from django.db.models import Prefetch, Q, Case, When, Value, IntegerField
@@ -7,6 +11,22 @@ from django.conf import settings
 from .models import Convocatoria, Evento, Partido, Jugador, Plantilla, EstadisticaPartido
 from ..catalogo.models import Temporada
 from ..ingesta import sync
+
+
+def _random_country_coordinate() -> tuple[float, float]:
+    path = settings.BASE_DIR / "apps" / "ingesta" / "data" / "country_coordinates.json"
+
+    with path.open("rb") as coordinate_file:
+        with mmap.mmap(coordinate_file.fileno(), 0, access=mmap.ACCESS_READ) as coordinates:
+            start = coordinates.find(b"[", random.randrange(1, len(coordinates)))
+            if start == -1:
+                start = coordinates.find(b"[", 1)
+
+            end = coordinates.find(b"]", start)
+            latitude, longitude = json.loads(coordinates[start:end + 1])
+
+    return latitude, longitude
+
 
 class ResourceNotFound(Exception):
     def __init__(self, resource: str, resource_id: int):
@@ -59,13 +79,14 @@ def get_partidos(
     ).order_by("grupo", "minuto_actual", "minuto_etiqueta", "fecha", "id")[:count]
 
     if settings.USE_LIVE_MOCK_DATA and today:
-        import random
-
-        partidos = list(partidos[:10])
-        start = random.randint(1, 4)
-        end = random.randint(4, 8)
+        partidos = list(partidos[:settings.LIVE_MOCK_DATA_MATCH_COUNT])
+        start = random.randint(1, len(partidos) / 2)
+        end = random.randint(len(partidos) / 2, len(partidos))
 
         for idx, partido in enumerate(partidos):
+            partido.sede_latitud, partido.sede_longitud = _random_country_coordinate()
+            partido.estadio = None
+
             if idx >= start and idx <= end:
                 partido.estado = Partido.Estado.EN_JUEGO
                 partido.minuto_actual = random.randint(1, 90)
