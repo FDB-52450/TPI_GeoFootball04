@@ -7,6 +7,7 @@ import TeamsPage from "./TeamsPage"
 import PlayersPage from "./PlayersPage"
 import MatchesPage from "./MatchesPage"
 import MatchDetailsPage from "./MatchDetailsPage"
+import PredictionsPage from "./PredictionsPage"
 import AuthPage from "./AuthPage"
 
 import LiveMatchesGlobe from "./components/LiveMatchesGlobe"
@@ -416,6 +417,16 @@ export default function App() {
                   />
                 </summary>
                 <div className="account-menu-panel">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.currentTarget.closest("details")?.removeAttribute("open")
+                      navigateToSection("Mis predicciones")
+                    }}
+                  >
+                    Mis predicciones
+                  </button>
+                  <div className="account-menu-divider" role="separator" />
                   <button type="button" onClick={() => void handleLogout()}>
                     Cerrar sesión
                   </button>
@@ -446,6 +457,30 @@ export default function App() {
         )}
         {activeNav === "Login" ? (
           <AuthPage onAuthenticated={handleAuthenticated} />
+        ) : activeNav === "Mis predicciones" ? (
+          authUser ? (
+            <PredictionsPage />
+          ) : (
+            <section className="user-predictions-page">
+              <div className="content user-predictions-auth-required">
+                <h1>Mis predicciones</h1>
+                <p>
+                  {authLoading
+                    ? "Comprobando sesión…"
+                    : "Inicia sesión para consultar tus predicciones."}
+                </p>
+                {!authLoading && (
+                  <button
+                    className="user-predictions-login"
+                    onClick={() => navigateToSection("Login")}
+                    type="button"
+                  >
+                    Iniciar sesión
+                  </button>
+                )}
+              </div>
+            </section>
+          )
         ) : activeNav === "Confederaciones" ? (
           <ConfederationsPage initialId={route?.page === "Confederaciones" ? route.id : null} />
         ) : activeNav === "Países" ? (

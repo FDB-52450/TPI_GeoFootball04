@@ -244,6 +244,11 @@
   color: #ff7655;
 }
 
+.account-menu-divider {
+  margin: 4px 6px;
+  border-top: 1px solid #33414a;
+}
+
 .icon-button,
 .menu-button {
   display: grid;
@@ -304,7 +309,7 @@
 .eyebrow,
 .section-label {
   color: #ff5b35;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 1.8px;
 }
@@ -3445,6 +3450,7 @@ footer {
 .fixture-result {
   display: grid;
   justify-items: center;
+  justify-self: center;
   gap: 4px;
 }
 
@@ -7567,5 +7573,308 @@ footer {
 
   .match-prediction-actions {
     width: 100%;
+  }
+}
+
+.user-predictions-page {
+  min-height: calc(100vh - 72px);
+  padding: 48px 0 64px;
+  background: #f4f3ef;
+}
+
+.user-predictions-heading {
+  margin-bottom: 28px;
+}
+
+.user-predictions-heading .eyebrow {
+  margin-bottom: 10px;
+}
+
+.user-predictions-heading h1,
+.user-predictions-auth-required h1 {
+  color: #13212b;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+}
+
+.user-predictions-heading > p:last-child,
+.user-predictions-auth-required p {
+  margin-top: 8px;
+  color: #687472;
+  font-size: 14px;
+}
+
+.user-predictions-stats {
+  display: grid;
+  margin-bottom: 28px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.user-predictions-stats article {
+  display: grid;
+  min-height: 112px;
+  padding: 19px 21px;
+  align-content: space-between;
+  border: 1px solid #e5e3dd;
+  background: #fff;
+}
+
+.user-predictions-stats article span {
+  color: #687472;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user-predictions-stats article strong {
+  color: #13212b;
+  font-family: 'Manrope', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-predictions-list {
+  border: 1px solid #e5e3dd;
+  background: #fff;
+}
+
+.user-predictions-list-heading {
+  display: flex;
+  min-height: 88px;
+  padding: 18px 22px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.user-predictions-list-heading .section-label {
+  font-size: 13px;
+}
+
+.user-predictions-list-heading h2 {
+  margin-top: 5px;
+  color: #26363d;
+  font-family: 'Manrope', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.user-predictions-list-heading > span {
+  color: #687472;
+  font-size: 11px;
+}
+
+.user-predictions-table-wrap {
+  overflow-x: auto;
+  border-top: 1px solid #e9e7e1;
+}
+
+.user-predictions-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.user-predictions-table th {
+  padding: 12px 20px;
+  background: #f8f7f4;
+  color: #687472;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.user-predictions-table th:nth-child(1) {
+  text-align: left;
+}
+
+.user-predictions-table td {
+  padding: 15px 20px;
+  border-top: 1px solid #eeede9;
+  color: #26363d;
+  font-size: 13px;
+}
+
+.user-prediction-match {
+  min-width: 0;
+}
+
+.user-prediction-fixture {
+  display: grid;
+  min-height: 80px;
+  align-items: center;
+  grid-template-columns: 67px minmax(0, 1fr) 100px minmax(0, 1fr);
+  gap: 15px;
+}
+
+.user-prediction-fixture .fixture-date span {
+  font-size: 14px;
+}
+
+.user-prediction-fixture .fixture-result strong {
+  font-size: 21px;
+}
+
+.user-prediction-fixture .fixture-result span {
+  font-size: 13px;
+}
+
+.user-prediction-team-link,
+.user-prediction-match-detail {
+  text-decoration: none;
+}
+
+.user-prediction-match-detail:hover {
+  text-decoration: none;
+}
+
+.user-prediction-team-image,
+.user-prediction-team-fallback {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.user-prediction-team-fallback {
+  background: #eeede8;
+  color: #52616a;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.user-prediction-match-meta {
+  display: flex;
+  flex-wrap: wrap;
+  color: #78817e;
+  font-size: 10px;
+  gap: 6px 12px;
+}
+
+.user-prediction-score,
+.user-prediction-points {
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px !important;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.user-prediction-score {
+  font-size: 18px !important;
+}
+
+.user-prediction-points {
+  color: #d65b3b !important;
+}
+
+.user-predictions-message,
+.user-predictions-error {
+  margin: 16px 22px;
+  color: #687472;
+  font-size: 13px;
+}
+
+.user-predictions-error {
+  padding: 12px 14px;
+  border: 1px solid #e8c7c0;
+  background: #fff5f2;
+  color: #a33b2c;
+}
+
+.user-predictions-disclaimer {
+  margin-top: 18px;
+  color: #687472;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.user-predictions-auth-required {
+  padding-top: 36px;
+}
+
+.user-predictions-login {
+  margin-top: 18px;
+  padding: 11px 16px;
+  background: #13212b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.user-predictions-login:hover {
+  background: #263d49;
+}
+
+.predictions-match-link {
+    justify-self: center;
+}
+
+@media (max-width: 620px) {
+  .user-predictions-page {
+    padding-top: 32px;
+  }
+
+  .user-predictions-stats {
+    gap: 8px;
+  }
+
+  .user-predictions-stats article {
+    min-height: 92px;
+    padding: 13px 11px;
+  }
+
+  .user-predictions-stats article span {
+    font-size: 10px;
+  }
+
+  .user-predictions-stats article strong {
+    font-size: 24px;
+  }
+
+  .user-predictions-list-heading {
+    padding: 15px;
+  }
+
+  .user-predictions-table th,
+  .user-predictions-table td {
+    padding-right: 13px;
+    padding-left: 13px;
+  }
+
+  .user-prediction-fixture {
+    grid-template-columns: 47px minmax(0, 1fr) 66px minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .user-prediction-fixture .fixture-team {
+    gap: 4px;
+  }
+
+  .user-prediction-fixture .fixture-team strong {
+    font-size: 8px;
+  }
+
+  .user-prediction-fixture .fixture-date strong,
+  .user-prediction-fixture .fixture-date span {
+    font-size: 8px;
+  }
+
+  .user-prediction-fixture .fixture-result span {
+    font-size: 7px;
+  }
+
+  .user-prediction-fixture .fixture-result strong {
+    font-size: 14px;
   }
 }
