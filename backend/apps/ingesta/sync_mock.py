@@ -28,12 +28,7 @@ def sync_mock_users() -> int:
             PreferenciasNotificacion.objects.get_or_create(usuario=user)
 
 
-def sync_mock_predictions(match_id: int, excluded_user_id: int | None = None) -> int:
-    partido = Partido.objects.filter(pk=match_id).first()
-
-    if partido is None:
-        raise Partido.DoesNotExist(f"Partido with id {match_id} was not found")
-
+def sync_mock_predictions(match_ids: list[int], excluded_user_id: int | None = None) -> int:
     User = get_user_model()
 
     usuarios = User.objects.filter(username__startswith=MOCK_USERNAME_PREFIX).order_by("id")
@@ -42,26 +37,32 @@ def sync_mock_predictions(match_id: int, excluded_user_id: int | None = None) ->
         usuarios = usuarios.exclude(pk=excluded_user_id)
 
     with transaction.atomic():
-        for usuario in usuarios:
-            rng = random.Random(f"{partido.pk}:{usuario.pk}")
-            goles_local = rng.randint(0, 5)
-            goles_vis = rng.randint(0, 5)
+        for match_id in match_ids:
+            partido = Partido.objects.filter(pk=match_id).first()
 
-            prediccion, _ = PartidoPrediccion.objects.get_or_create(
-                usuario = usuario,
-                partido = partido,
-                defaults = {
-                    "goles_local": goles_local, "goles_vis": goles_vis,
-                },
-            )
+            if partido is None:
+                raise Partido.DoesNotExist(f"Partido with id {match_id} was not found")
+            
+            for usuario in usuarios:
+                rng = random.Random(f"{partido.pk}:{usuario.pk}")
+                goles_local = rng.randint(0, 5)
+                goles_vis = rng.randint(0, 5)
 
-            if (
-                partido.estado == Partido.Estado.FINALIZADO
-                and partido.goles_local is not None and partido.goles_vis is not None
-                and prediccion.puntos is None
-            ):
-                prediccion._asignar_puntos()
-                prediccion.save(update_fields=["puntos"])
+                prediccion, _ = PartidoPrediccion.objects.get_or_create(
+                    usuario = usuario,
+                    partido = partido,
+                    defaults = {
+                        "goles_local": goles_local, "goles_vis": goles_vis,
+                    },
+                )
+
+                if (
+                    partido.estado == Partido.Estado.FINALIZADO
+                    and partido.goles_local is not None and partido.goles_vis is not None
+                    and prediccion.puntos is None
+                ):
+                    prediccion._asignar_puntos()
+                    prediccion.save(update_fields=["puntos"])
 
 def delete_mock_users():
     # This also deletes their predictions

@@ -47,12 +47,12 @@ def sincronizar_partidos():
     sync.sync_player_detail(player_ids)
 
 def sincronizar_usuarios_mock():
-    match_id = 121
+    match_id = None
     excluded_user_id = None
 
     if settings.USE_MOCK_DATA:
-        match_id = None
-        excluded_user_id = None
+        match_id = [121]
+        excluded_user_id = 1
 
     sync_mock.sync_mock_users()
     sync_mock.sync_mock_predictions(match_id, excluded_user_id)
