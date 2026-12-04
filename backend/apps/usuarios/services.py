@@ -75,9 +75,12 @@ def get_predictions(usuario: User, count: int):
 
 def get_predictions_ranking(
     temporada_id: int | None = None, competicion_id: int | None = None,
-    count: int | None = 20, min_predicciones: int | None = 10
+    count: int | None = 20, min_predicciones: int = 10
 ) -> list[dict]:
     predicciones = PartidoPrediccion.objects.filter(puntos__isnull=False)
+
+    if min_predicciones is None:
+        min_predicciones = 10
 
     if temporada_id is not None:
         predicciones = predicciones.filter(partido__temporada_id=temporada_id)

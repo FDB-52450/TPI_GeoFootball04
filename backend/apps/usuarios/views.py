@@ -177,14 +177,6 @@ def predictions_rankings(request):
     # Parameters: competicion_id, temporada_id, count, min_predictions
 
     try:
-        data = json.loads(request.body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"detail": "Request body must be valid JSON."}, status=400)
-
-    if not isinstance(data, dict):
-        return JsonResponse({"detail": "Expected a JSON object."}, status=400)
-
-    try:
         competicion_id = _parametro_numero(request, 'competicion_id')
         temporada_id = _parametro_numero(request, 'temporada_id')
         count = _parametro_numero(request, 'count')
