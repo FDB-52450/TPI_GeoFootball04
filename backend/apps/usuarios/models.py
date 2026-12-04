@@ -77,7 +77,7 @@ class PartidoPrediccion(models.Model):
     goles_local = models.PositiveSmallIntegerField(null=True, blank=True)
     goles_vis = models.PositiveSmallIntegerField(null=True, blank=True)
 
-    puntos = models.PositiveSmallIntegerField(null=True, blank=True)
+    puntos = models.PositiveSmallIntegerField(null=True, blank=True, default=None)
     creada_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:

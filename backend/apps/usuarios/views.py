@@ -203,8 +203,6 @@ def predictions_rankings(request):
         }
     )
 
-    print()
-
 @login_required
 @require_http_methods(["PUT"])
 def predictions_add_or_remove(request, partido_id: int):
@@ -226,6 +224,12 @@ def predictions_add_or_remove(request, partido_id: int):
         goles_vis = _parametro_numero(request, 'goles_vis')
     except ValueError as exc:
         return JsonResponse({"detail": str(exc)}, status=400)
+
+    if goles_local is None or goles_vis is None:
+        return JsonResponse(
+            {"detail": "Both home and away goals are required."},
+            status=400,
+        )
 
     try:
         prediccion = services.crear_o_actualizar_prediccion(request.user, partido_id, goles_local, goles_vis)
@@ -255,7 +259,5 @@ def predictions_remove(request, prediccion_id: int):
         return JsonResponse({"detail": "No se pueden crear predicciones durante o luego del partido."}, status=409)
 
     return JsonResponse({"details": f'Prediccion {prediccion_id} borrada con exito.'}, status=200)
-    
-    print()
 
 #endregion
