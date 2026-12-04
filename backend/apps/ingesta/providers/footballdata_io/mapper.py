@@ -97,8 +97,8 @@ def map_matches(data: dict) -> list[dict]:
             "sede_nombre": match['venue']['stadium_name'],
             "sede_direccion": match['venue']['stadium_location'],
 
-            "minuto_actual": _map_minute(match["minute"]),
-            "minuto_etiqueta": match['minute']
+            "minuto_actual": _map_minute(match["minute"]) if 'minute' in match else None,
+            "minuto_etiqueta": match['minute'] if 'minute' in match else None
         }
 
         for match in data['matches']
@@ -109,8 +109,8 @@ def map_match_detail(data: dict) -> list[dict]:
         "estado": _map_match_status(data["status"]),
         "goles_vis": data['score']['away'],
         "goles_local": data['score']['home'],
-        "minuto_actual": _map_minute(data["minute"]) if data['minute'] else None,
-        "minuto_etiqueta": data['minute'] if data['minute'] else None
+        "minuto_actual": _map_minute(data["minute"]) if 'minute' in data else None,
+        "minuto_etiqueta": data['minute'] if 'minute' in data else None
     }
 
 
