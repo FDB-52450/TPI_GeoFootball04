@@ -261,6 +261,7 @@ export default function App() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [returnToMatchId, setReturnToMatchId] = useState<number | null>(null)
 
   const selectedOffset = [-1, 0, 1].find(
     (offset) => dateWithOffset(offset) === selectedDate,
@@ -313,6 +314,7 @@ export default function App() {
   }, [])
 
   function navigateToSection(section: string) {
+    if (section !== "Login") setReturnToMatchId(null)
     setActiveNav(section)
     setRoute(null)
     window.history.replaceState(
@@ -325,7 +327,25 @@ export default function App() {
   function handleAuthenticated(user: AuthUser) {
     setAuthUser(user)
     setAuthError(null)
-    navigateToSection("Home")
+    if (returnToMatchId !== null) {
+      const matchId = returnToMatchId
+      setReturnToMatchId(null)
+      setRoute({ page: "Partidos", id: matchId })
+      setActiveNav("Partidos")
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#partido/${matchId}`,
+      )
+    } else {
+      navigateToSection("Home")
+    }
+  }
+
+  function requestLoginForMatch(matchId: number) {
+    setReturnToMatchId(matchId)
+    setAuthError(null)
+    navigateToSection("Login")
   }
 
   async function handleLogout() {
@@ -438,7 +458,12 @@ export default function App() {
           <PlayersPage playerId={route?.page === "Jugadores" ? route.id : null} />
         ) : activeNav === "Partidos" ? (
           route?.page === "Partidos" && route.id !== null ? (
-            <MatchDetailsPage matchId={route.id} />
+            <MatchDetailsPage
+              authLoading={authLoading}
+              currentUser={authUser}
+              matchId={route.id}
+              onRequestLogin={requestLoginForMatch}
+            />
           ) : (
             <MatchesPage />
           )

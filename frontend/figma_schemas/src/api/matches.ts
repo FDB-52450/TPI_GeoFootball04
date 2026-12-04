@@ -64,6 +64,29 @@ export type MatchEvent = {
   playerOut: MatchPlayer | null
 }
 
+export type MatchPrediction = {
+  id: number
+  result: "L" | "E" | "V"
+  homeScore: number
+  awayScore: number
+  points: number | null
+  resultCorrect: boolean | null
+  scorelineCorrect: boolean | null
+}
+
+export type MatchPredictionSummary = {
+  matchId: number
+  totalPredictions: number
+  distribution: {
+    homeWin: number
+    draw: number
+    awayWin: number
+  }
+  correctResults: number | null
+  correctScorelines: number | null
+  userPrediction: MatchPrediction | null
+}
+
 export type MatchDetails = {
   id: number
   date: string
@@ -93,6 +116,7 @@ export type MatchDetails = {
     latitude: number | null
     longitude: number | null
   }
+  predictions: MatchPredictionSummary
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -312,6 +336,76 @@ function mapMatchDetails(value: unknown): MatchDetails {
   const statistics = recordField(match.estadisticas, "partido.estadisticas")
   const lineups = recordField(match.convocatorias, "partido.convocatorias")
   const stadium = recordField(match.estadio, "partido.estadio")
+  const predictions = recordField(match.predicciones, "partido.predicciones")
+  const userPredictionData = recordField(
+    predictions.usuario,
+    "partido.predicciones.usuario",
+  )
+  const globalPredictions = recordField(
+    predictions.global,
+    "partido.predicciones.global",
+  )
+  const predictionDistribution = recordField(
+    globalPredictions.distribucion,
+    "partido.predicciones.global.distribucion",
+  )
+  const status = stringField(match.estado, "partido.estado")
+  const homeScore = nullableNumberField(score.local, "partido.goles.local")
+  const awayScore = nullableNumberField(
+    score.visitante,
+    "partido.goles.visitante",
+  )
+  const predictedResult = userPredictionData.resultado
+  const hasUserPrediction = userPredictionData.id !== null
+  const resultIsKnown =
+    status === "FINALIZADO" && homeScore !== null && awayScore !== null
+  const actualResult =
+    homeScore === null || awayScore === null
+      ? null
+      : homeScore > awayScore
+        ? "L"
+        : homeScore < awayScore
+          ? "V"
+          : "E"
+  let userPrediction: MatchPrediction | null = null
+  if (hasUserPrediction) {
+    if (
+        predictedResult !== "L" &&
+        predictedResult !== "E" &&
+        predictedResult !== "V"
+    ) {
+        throw new Error("El resultado pronosticado no es válido.")
+    }
+
+    userPrediction = {
+        id: numberField(
+          userPredictionData.id,
+          "partido.predicciones.usuario.id",
+        ),
+          result: predictedResult,
+        homeScore: numberField(
+          userPredictionData.goles_local,
+          "partido.predicciones.usuario.goles_local",
+        ),
+        awayScore: numberField(
+          userPredictionData.goles_vis,
+          "partido.predicciones.usuario.goles_vis",
+        ),
+        points: nullableNumberField(
+          userPredictionData.puntos,
+          "partido.predicciones.usuario.puntos",
+        ),
+        resultCorrect:
+          resultIsKnown && actualResult !== null
+            ? predictedResult === actualResult
+            : null,
+        scorelineCorrect:
+          resultIsKnown && homeScore !== null && awayScore !== null
+            ? userPredictionData.goles_local === homeScore &&
+              userPredictionData.goles_vis === awayScore
+            : null,
+      }
+  }
 
   if (!Array.isArray(match.eventos)) {
     throw new Error("La respuesta no contiene una lista válida de eventos.")
@@ -320,7 +414,7 @@ function mapMatchDetails(value: unknown): MatchDetails {
   return {
     id: numberField(match.id, "partido.id"),
     date: stringField(match.fecha, "partido.fecha"),
-    status: stringField(match.estado, "partido.estado"),
+    status,
     minute: nullableNumberField(match.minuto_actual, "partido.minuto_actual"),
     minute_tag: nullableStringField(match.minuto_etiqueta, "partido.minuto_etiqueta"),
     week: nullableNumberField(match.semana, "partido.semana"),
@@ -336,8 +430,8 @@ function mapMatchDetails(value: unknown): MatchDetails {
         periodo: stringField(season.periodo, "partido.temporada.periodo")
     },
     score: {
-      home: nullableNumberField(score.local, "partido.goles.local"),
-      away: nullableNumberField(score.visitante, "partido.goles.visitante"),
+      home: homeScore,
+      away: awayScore,
     },
     statistics: {
       home: mapMatchStatistics(statistics.local, "partido.estadisticas.local"),
@@ -358,6 +452,36 @@ function mapMatchDetails(value: unknown): MatchDetails {
         stadium.longitud,
         "partido.estadio.longitud",
       ),
+    },
+    predictions: {
+      matchId: numberField(match.id, "partido.id"),
+      totalPredictions: numberField(
+        globalPredictions.total,
+        "partido.predicciones.global.total",
+      ),
+      distribution: {
+        homeWin: numberField(
+          predictionDistribution.L,
+          "partido.predicciones.global.distribucion.L",
+        ),
+        draw: numberField(
+          predictionDistribution.E,
+          "partido.predicciones.global.distribucion.E",
+        ),
+        awayWin: numberField(
+          predictionDistribution.V,
+          "partido.predicciones.global.distribucion.V",
+        ),
+      },
+      correctResults: nullableNumberField(
+        globalPredictions.cantidad_acierto_resultado,
+        "partido.predicciones.global.cantidad_acierto_resultado",
+      ),
+      correctScorelines: nullableNumberField(
+        globalPredictions.cantidad_acierto_marcador,
+        "partido.predicciones.global.cantidad_acierto_marcador",
+      ),
+      userPrediction,
     },
   }
 }
@@ -398,7 +522,9 @@ export function fetchUpcomingMatches(): Promise<Match[]> {
 }
 
 export async function fetchMatchDetails(matchId: number): Promise<MatchDetails> {
-  const response = await fetch(`${API_BASE_URL}/api/partidos/partidos/${matchId}`)
+  const response = await fetch(`${API_BASE_URL}/api/partidos/partidos/${matchId}`, {
+    credentials: "include",
+  })
   if (!response.ok) {
     throw new Error(`El servidor respondió con HTTP ${response.status}.`)
   }

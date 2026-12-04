@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import {
   fetchMatchDetails,
+  type MatchPredictionSummary,
   type MatchEvent,
   type MatchDetails,
   type MatchLineupEntry,
@@ -10,6 +11,11 @@ import {
 import { EntityLink } from "./EntityNavigation"
 import { ImageWithFallback } from "./utils/ImageWithFallback"
 import { getSeasonLabel } from "./utils/seasonLabel"
+import {
+  deleteMatchPrediction,
+  saveMatchPrediction,
+} from "./api/predictions"
+import type { AuthUser } from "./api/auth"
 
 const statisticDefinitions: {
   key: keyof MatchStatistics
@@ -35,13 +41,16 @@ const statisticDefinitions: {
   { key: "ataques_peligrosos", label: "Ataques peligrosos", digits: 0 },
 ]
 
-type MatchSection = "alineacion" | "estadisticas" | "eventos"
+type MatchSection = "alineacion" | "estadisticas" | "eventos" | "predicciones"
 
 const matchSections: { id: MatchSection; label: string }[] = [
   { id: "alineacion", label: "Alineación" },
   { id: "estadisticas", label: "Estadísticas" },
   { id: "eventos", label: "Eventos" },
+  { id: "predicciones", label: "Predicciones" },
 ]
+
+const MAX_PREDICTED_GOALS = 32767
 
 function formatStatistic(
   value: number | null,
@@ -472,7 +481,288 @@ function StatisticsComparison({ match, endpoint }: {
   )
 }
 
-export default function MatchDetailsPage({ matchId }: { matchId: number }) {
+function PredictionSummaryPanel({
+  match,
+  currentUser,
+  authLoading,
+  onRequestLogin,
+  onPredictionChanged,
+}: {
+  match: MatchDetails
+  currentUser: AuthUser | null
+  authLoading: boolean
+  onRequestLogin: () => void
+  onPredictionChanged: () => Promise<void>
+}) {
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [homeScore, setHomeScore] = useState("")
+  const [awayScore, setAwayScore] = useState("")
+  const isOpen = match.status === "PROGRAMADO"
+  const isFinished =
+    match.status === "FINALIZADO" &&
+    match.score.home !== null &&
+    match.score.away !== null
+
+  useEffect(() => {
+    const prediction = match.predictions.userPrediction
+    setHomeScore(prediction ? String(prediction.homeScore) : "")
+    setAwayScore(prediction ? String(prediction.awayScore) : "")
+  }, [
+    match.predictions.userPrediction?.id,
+    match.predictions.userPrediction?.homeScore,
+    match.predictions.userPrediction?.awayScore,
+  ])
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+
+    if (
+      !/^\d+$/.test(homeScore) ||
+      !/^\d+$/.test(awayScore) ||
+      !Number.isSafeInteger(Number(homeScore)) ||
+      !Number.isSafeInteger(Number(awayScore)) ||
+      Number(homeScore) > MAX_PREDICTED_GOALS ||
+      Number(awayScore) > MAX_PREDICTED_GOALS
+    ) {
+      setError("Ingresa goles enteros entre 0 y 32767 para ambos equipos.")
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await saveMatchPrediction(
+        match.id,
+        Number(homeScore),
+        Number(awayScore),
+      )
+      await onPredictionChanged()
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "No se pudo guardar la predicción.",
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleDelete() {
+    const predictionId = match.predictions.userPrediction?.id
+    if (predictionId === undefined) return
+
+    setError(null)
+    setSubmitting(true)
+    try {
+      await deleteMatchPrediction(predictionId)
+      await onPredictionChanged()
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "No se pudo eliminar la predicción.",
+      )
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const summary: MatchPredictionSummary = match.predictions
+  const prediction = summary.userPrediction
+  const distribution = summary.distribution
+  const total = summary.totalPredictions
+  const share = (value: number) => total ? (value / total) * 100 : 0
+  const resultLabels: Record<"homeWin" | "draw" | "awayWin", string> = {
+    homeWin: `Victoria de ${match.home.name}`,
+    draw: "Empate",
+    awayWin: `Victoria de ${match.away.name}`,
+  }
+
+  return (
+    <section className="match-detail-panel match-predictions-panel">
+      <header className="match-detail-panel-heading">
+        <div>
+          <span className="section-label">PRONÓSTICOS DEL ENCUENTRO</span>
+          <h2>Predicciones</h2>
+        </div>
+      </header>
+
+      <div className={`match-prediction-user${currentUser ? "" : " match-prediction-user-locked"}`}>
+        <div className="match-prediction-user-content" aria-hidden={!currentUser}>
+          <h2>Tu predicción</h2>
+          {!isOpen && prediction ? (
+            <p className="match-prediction-score-readonly">
+              {match.home.name} <strong>{prediction.homeScore}</strong>
+              <span>—</span>
+              <strong>{prediction.awayScore}</strong> {match.away.name}
+            </p>
+          ) : !isOpen && !prediction ? (
+            <p className="match-detail-data-note">
+              No enviaste una predicción antes del cierre.
+            </p>
+          ) : null}
+
+          {isOpen && (
+            <form
+              className="match-prediction-form"
+              id="match-prediction-form"
+              onSubmit={handleSave}
+            >
+              <label>
+                {match.home.name}
+                <input
+                  aria-label={`Goles de ${match.home.name}`}
+                  disabled={!currentUser || submitting}
+                  inputMode="numeric"
+                  max={MAX_PREDICTED_GOALS}
+                  min={0}
+                  onChange={(event) => setHomeScore(event.target.value)}
+                  required
+                  step={1}
+                  type="number"
+                  value={homeScore}
+                />
+              </label>
+              <span aria-hidden="true">—</span>
+              <label>
+                {match.away.name}
+                <input
+                  aria-label={`Goles de ${match.away.name}`}
+                  disabled={!currentUser || submitting}
+                  inputMode="numeric"
+                  max={MAX_PREDICTED_GOALS}
+                  min={0}
+                  onChange={(event) => setAwayScore(event.target.value)}
+                  required
+                  step={1}
+                  type="number"
+                  value={awayScore}
+                />
+              </label>
+              {currentUser && (
+                <div className="match-prediction-actions">
+                  <button
+                    className="match-prediction-save"
+                    disabled={submitting}
+                    type="submit"
+                  >
+                    {submitting
+                      ? "Guardando..."
+                      : prediction
+                        ? "Actualizar predicción"
+                        : "Guardar predicción"}
+                  </button>
+                  {prediction && (
+                    <button
+                      className="match-prediction-delete"
+                      disabled={submitting}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        void handleDelete()
+                      }}
+                      type="button"
+                    >
+                      Eliminar
+                    </button>
+                  )}
+                </div>
+              )}
+            </form>
+          )}
+
+          {isFinished && prediction && (
+            <div className="match-prediction-outcome" aria-live="polite">
+              <p>
+                Resultado:{" "}
+                <strong className={prediction.resultCorrect ? "prediction-correct" : "prediction-incorrect"}>
+                  {prediction.resultCorrect ? "Correcto" : "Incorrecto"}
+                </strong>
+              </p>
+              <p>
+                Marcador:{" "}
+                <strong className={prediction.scorelineCorrect ? "prediction-correct" : "prediction-incorrect"}>
+                  {prediction.scorelineCorrect ? "Correcto" : "Incorrecto"}
+                </strong>
+              </p>
+              <p>
+                Puntos obtenidos: <strong>{prediction.points ?? "Pendientes"}</strong>
+              </p>
+            </div>
+          )}
+
+        </div>
+        {!currentUser && (
+          <button
+            className="match-prediction-login-prompt"
+            disabled={authLoading}
+            onClick={onRequestLogin}
+            type="button"
+          >
+            {authLoading
+              ? "Comprobando sesión..."
+              : "Inicia sesión para hacer tu predicción"}
+          </button>
+        )}
+      </div>
+
+      {error && <p className="match-prediction-error" role="alert">{error}</p>}
+      <section className="match-prediction-overview" aria-label="Resumen de predicciones">
+        <div className="match-prediction-overview-heading">
+          <h3>Predicciones de la comunidad</h3>
+          <strong>{total} {total === 1 ? "predicción" : "predicciones"}</strong>
+        </div>
+        {distribution && (
+          <>
+            <div
+              className="match-prediction-distribution-bar"
+              role="img"
+              aria-label={`${distribution.homeWin} victorias locales, ${distribution.draw} empates, ${distribution.awayWin} victorias visitantes`}
+            >
+              <i className="prediction-home-share" style={{ width: `${share(distribution.homeWin)}%` }} />
+              <i className="prediction-draw-share" style={{ width: `${share(distribution.draw)}%` }} />
+              <i className="prediction-away-share" style={{ width: `${share(distribution.awayWin)}%` }} />
+            </div>
+            <div className="match-prediction-distribution-legend">
+              {(["homeWin", "draw", "awayWin"] as const).map((outcome) => (
+                <p key={outcome}>
+                  <span className={`prediction-legend-dot prediction-legend-${outcome}`} />
+                  <span>{resultLabels[outcome]}</span>
+                  <strong>
+                    {distribution[outcome]} ({share(distribution[outcome]).toFixed(0)}%)
+                  </strong>
+                </p>
+              ))}
+            </div>
+          </>
+        )}
+        {isFinished && summary && (
+          <div className="match-prediction-correct-counts">
+            <p>
+              Resultado correcto: <strong>{summary.correctResults}</strong>
+            </p>
+            <p>
+              Marcador exacto: <strong>{summary.correctScorelines}</strong>
+            </p>
+          </div>
+        )}
+      </section>
+    </section>
+  )
+}
+
+export default function MatchDetailsPage({
+  matchId,
+  currentUser,
+  authLoading,
+  onRequestLogin,
+}: {
+  matchId: number
+  currentUser: AuthUser | null
+  authLoading: boolean
+  onRequestLogin: (matchId: number) => void
+}) {
   const [match, setMatch] = useState<MatchDetails | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -506,7 +796,12 @@ export default function MatchDetailsPage({ matchId }: { matchId: number }) {
     return () => {
       cancelled = true
     }
-  }, [matchId])
+  }, [matchId, currentUser?.id])
+
+  async function refreshMatchDetails() {
+    const updatedMatch = await fetchMatchDetails(matchId)
+    setMatch(updatedMatch)
+  }
 
   return (
     <div className="match-detail-page">
@@ -565,6 +860,15 @@ export default function MatchDetailsPage({ matchId }: { matchId: number }) {
                   </EntityLink>
                 </div>
               </div>
+              <button
+                className={`match-prediction-status ${match.status === "PROGRAMADO" ? "match-prediction-status-open" : ""}`}
+                onClick={() => setSelectedSection("predicciones")}
+                type="button"
+              >
+                {match.status === "PROGRAMADO"
+                  ? "Predicciones abiertas · Haz tu pronóstico"
+                  : "Predicciones cerradas"}
+              </button>
             </>
           ) : null}
         </div>
@@ -599,6 +903,14 @@ export default function MatchDetailsPage({ matchId }: { matchId: number }) {
               <MatchLineups match={match} endpoint={endpoint} />
             ) : selectedSection === "eventos" ? (
               <MatchEvents match={match} endpoint={endpoint} />
+            ) : selectedSection === "predicciones" ? (
+              <PredictionSummaryPanel
+                authLoading={authLoading}
+                currentUser={currentUser}
+                match={match}
+                onRequestLogin={() => onRequestLogin(match.id)}
+                onPredictionChanged={refreshMatchDetails}
+              />
             ) : (
               <StatisticsComparison match={match} endpoint={endpoint} />
             )}
