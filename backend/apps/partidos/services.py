@@ -577,6 +577,7 @@ def get_partido(partido_id: int, usuario: User | None) -> dict | None:
         "convocatorias": convocatorias,
         "predicciones": {
             "usuario": {
+                "id": prediccion_usu.id if prediccion_usu else None,
                 "goles_local": prediccion_usu.goles_local if prediccion_usu else None,
                 "goles_vis": prediccion_usu.goles_vis if prediccion_usu else None,
                 "resultado": prediccion_usu.resultado if prediccion_usu else None,
