@@ -68,10 +68,52 @@ def crear_usuario(username: str, password: str, email: str) -> User:
 #endregion
 
 #region Predicciones
-def get_predictions(usuario: User, count: int):
-    return list(
-        PartidoPrediccion.objects.filter(usuario=usuario).order_by("-creado_en").values("id", "resultado", "goles_local", "goles_vis", "puntos")[:count]
+def get_predictions(usuario: User, count: int | None):
+    predicciones = (
+        PartidoPrediccion.objects
+        .filter(usuario=usuario)
+        .select_related(
+            "partido", "partido__equipo_local", "partido__equipo_visitante"
+        )
+        .order_by(
+            "-partido__fecha", "partido__minuto_actual", "partido__minuto_etiqueta", "partido__id"
+        )
     )
+
+    ultimas_predicciones = predicciones[:count] if count is not None else predicciones
+
+    return {
+        'total_predicciones': predicciones.count(),
+        'total_puntos': predicciones.aggregate(total=Sum("puntos"))["total"] or 0,
+        'ultimas_predicciones': [
+            {
+                'id': predic.id,
+                'partido': {
+                    'id': predic.partido.id,
+                    'equipo_local': {
+                        'id': predic.partido.equipo_local.id,
+                        'nombre': predic.partido.equipo_local.nombre,
+                        'imagen': predic.partido.equipo_local.escudo_url
+                    },
+                    'equipo_visitante': {
+                        'id': predic.partido.equipo_visitante.id,
+                        'nombre': predic.partido.equipo_visitante.nombre,
+                        'imagen': predic.partido.equipo_visitante.escudo_url
+                    },
+                    'goles_local': predic.partido.goles_local,
+                    'goles_visitante': predic.partido.goles_vis,
+                    'estado': predic.partido.estado,
+                    'fecha': predic.partido.fecha
+                },
+                'resultado': predic.resultado,
+                'goles_local': predic.goles_local,
+                'goles_visitante': predic.goles_vis,
+                'puntos': predic.puntos
+            }
+
+            for predic in ultimas_predicciones
+        ]
+    }
 
 def get_predictions_ranking(
     temporada_id: int | None = None, competicion_id: int | None = None,
@@ -161,7 +203,12 @@ def get_predictions_ranking(
                 }
             )
 
-    return resultado
+    return {
+        'total_predicciones': len(predicciones),
+        'total_puntos': sum(p.puntos for p in predicciones if p.puntos is not None),
+        'total_partidos_predecidos': len({p.partido for p in predicciones}),
+        'posiciones': resultado
+    }
 
 
 

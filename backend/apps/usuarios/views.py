@@ -144,18 +144,6 @@ def session_view(request):
 @login_required
 @require_GET
 def predictions_list(request):
-    # Returns a list of all recent predictions made by an user
-    # Requieres authentication before being accessed
-    # Parameters: count
-
-    try:
-        data = json.loads(request.body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"detail": "Request body must be valid JSON."}, status=400)
-
-    if not isinstance(data, dict):
-        return JsonResponse({"detail": "Expected a JSON object."}, status=400)
-
     try:
         count = _parametro_numero(request, 'count')
     except ValueError as exc:
